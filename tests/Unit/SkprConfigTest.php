@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace Skpr\Tests\Unit;
 
+use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\TestCase;
 use Skpr\SkprConfig;
 
 /**
- * @coversDefaultClass \Skpr\SkprConfig
+ * Tests the SkprConfig class.
  */
+#[CoversClass(SkprConfig::class)]
 class SkprConfigTest extends TestCase {
 
   /**
-   * @covers ::create()
-   * @covers ::load()
-   * @covers ::get()
+   * Tests load().
    */
-  public function testLoad() {
+  public function testLoad(): void {
     $config = SkprConfig::create()->load(__DIR__ . '/../fixtures/config-link2.json');
     $this->assertEquals('wiz', $config->get('foo.bar'));
     $this->assertEquals(NULL, $config->get('does.not.exist'));
@@ -29,22 +29,18 @@ class SkprConfigTest extends TestCase {
   }
 
   /**
-   * @covers ::create
-   * @covers ::load
-   * @covers ::putAllEnvs
+   * Tests putAllEnvs().
    */
-  public function testPutAllEnvs() {
+  public function testPutAllEnvs(): void {
     $config = SkprConfig::create()->load(__DIR__ . '/../fixtures/config-link2.json');
     $config->putAllEnvs();
     $this->assertEquals('wiz', getenv('FOO_BAR'));
   }
 
   /**
-   * @covers ::create
-   * @covers ::load
-   * @covers ::putEnvs
+   * Tests putEnvs().
    */
-  public function testPutEnvs() {
+  public function testPutEnvs(): void {
     // Clear env vars.
     putenv('FOO_BAR');
     putenv('SOMEWHAT_SECRET');
@@ -61,9 +57,9 @@ class SkprConfigTest extends TestCase {
   }
 
   /**
-   * @covers ::getAll
+   * Tests getAll().
    */
-  public function testGetAll() {
+  public function testGetAll(): void {
     $filename = __DIR__ . '/../fixtures/config.json';
     $this->assertEquals([
       'foo.bar' => 'wiz',
@@ -83,9 +79,9 @@ class SkprConfigTest extends TestCase {
   }
 
   /**
-   * @covers ::ipRanges
+   * Tests ipRanges().
    */
-  public function testIpRanges() {
+  public function testIpRanges(): void {
     $filename = __DIR__ . '/../fixtures/ip-ranges.json';
     $skpr = SkprConfig::create();
     $ipRanges = $skpr->ipRanges($filename);
@@ -94,9 +90,9 @@ class SkprConfigTest extends TestCase {
   }
 
   /**
-   * @covers ::hostNames
+   * Tests hostNames().
    */
-  public function testHostNames() {
+  public function testHostNames(): void {
     $filename = __DIR__ . '/../fixtures/hostnames.json';
     $skpr = SkprConfig::create();
     $hostNames = $skpr->hostNames($filename);

@@ -11,7 +11,7 @@
     "dealerdirect/phpcodesniffer-composer-installer": "^1.0.0",
     "drupal/coder": "^8.3.24",
     "phpcompatibility/php-compatibility": "^9.3.5",
-    "phpunit/phpunit": "^9.6.20",
+    "phpunit/phpunit": "^11.5.50 || ^12.5 || ^13.4",
     "staabm/annotate-pull-request-from-checkstyle": "^1.8.5"
   },
   "config": {
