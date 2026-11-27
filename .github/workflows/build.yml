@@ -19,10 +19,8 @@ jobs:
         version: [ "8.2", "8.3", "8.4", "8.5" ]
         prefer_lowest: [ "--prefer-lowest", "" ]
     container:
-      image: skpr/php-cli:${{ matrix.version }}-v2-latest
-      options:
-        --pull always
-        --user root
+      image: skpr/php-cli:${{ matrix.version }}-v2-stable
+      options: --user root
     steps:
       - name: Checkout
         uses: actions/checkout@v4
