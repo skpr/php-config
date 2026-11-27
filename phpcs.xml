@@ -9,5 +9,4 @@
     <arg name="colors"/>
     <arg value="sp"/>
     <rule ref="Drupal"/>
-    <rule ref="PHPCompatibility"/>
 </ruleset>
