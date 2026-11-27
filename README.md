@@ -1,6 +1,6 @@
 # PHP Config
 
-[![CircleCI](https://circleci.com/gh/skpr/php-config.svg?style=svg)](https://circleci.com/gh/skpr/php-config)
+[![build](https://github.com/skpr/php-config/actions/workflows/build.yml/badge.svg)](https://github.com/skpr/php-config/actions/workflows/build.yml)
 
 A simple utility for reading skpr config from a directory, and populating
 environment variables in PHP applications.

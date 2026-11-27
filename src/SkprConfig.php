@@ -106,7 +106,7 @@ class SkprConfig {
   public function putAllEnvs() {
     foreach ($this->config as $key => $value) {
       $this->putenv($key);
-    };
+    }
   }
 
   /**
