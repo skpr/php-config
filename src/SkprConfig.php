@@ -82,7 +82,7 @@ class SkprConfig {
       if ($data === FALSE) {
         return $this;
       }
-      $this->config = json_decode($data, TRUE);
+      $this->config = $this->decode($data);
     }
     return $this;
   }
@@ -116,7 +116,13 @@ class SkprConfig {
    *   The config key.
    */
   public function putEnv($key) {
-    putenv($this->convertToEnvVarName($key) . '=' . $this->get($key));
+    $value = $this->get($key);
+    // Scalars keep their string casting. A missing key (FALSE) becomes an
+    // empty string. Anything else is JSON encoded.
+    if (!is_scalar($value) && $value !== NULL) {
+      $value = json_encode($value);
+    }
+    putenv($this->convertToEnvVarName($key) . '=' . $value);
   }
 
   /**
@@ -162,7 +168,7 @@ class SkprConfig {
       if ($data === FALSE) {
         return [];
       }
-      $this->{$property} = json_decode($data, TRUE);
+      $this->{$property} = $this->decode($data);
     }
     return $this->{$property};
   }
@@ -197,14 +203,14 @@ class SkprConfig {
     if (!is_readable($filename) || !is_file($filename)) {
       return FALSE;
     }
-    $data = @file_get_contents(realpath($filename));
+    $data = $this->readContents($filename);
     // If the data is not found, symlinks may be outdated.
     if ($data === FALSE) {
       error_log("Failed loading Skpr config from: " . realpath($filename) . '. Clearing realpath caches.');
       foreach (self::FILE_PATHS as $path) {
         clearstatcache(TRUE, $path);
       }
-      $data = @file_get_contents(realpath($filename));
+      $data = $this->readContents($filename);
       if ($data === FALSE) {
         // Nothing more we can do at this point.
         error_log("Failed to load skpr configuration from: " . realpath($filename));
@@ -213,6 +219,39 @@ class SkprConfig {
       error_log("Successfully loaded Skpr config from: " . realpath($filename));
     }
     return $data;
+  }
+
+  /**
+   * Reads the contents of a file, resolving any symlinks.
+   *
+   * @param string $filename
+   *   The file name.
+   *
+   * @return string|false
+   *   The file contents, or false if the file could not be read.
+   */
+  protected function readContents(string $filename) {
+    // The symlink target may have been swapped out since it was checked.
+    $path = realpath($filename);
+    if ($path === FALSE) {
+      return FALSE;
+    }
+    return @file_get_contents($path);
+  }
+
+  /**
+   * Decodes JSON data.
+   *
+   * @param string $data
+   *   The JSON data.
+   *
+   * @return array
+   *   The decoded data, or an empty array if the data is not a JSON object
+   *   or array.
+   */
+  protected function decode(string $data): array {
+    $decoded = json_decode($data, TRUE);
+    return is_array($decoded) ? $decoded : [];
   }
 
   /**
