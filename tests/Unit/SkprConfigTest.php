@@ -79,16 +79,7 @@ class SkprConfigTest extends TestCase {
   public function testReadContentsBrokenSymlink(): void {
     $link = sys_get_temp_dir() . '/skpr-config-test-' . bin2hex(random_bytes(4));
     symlink(sys_get_temp_dir() . '/skpr-config-test-missing', $link);
-    $config = new class() extends SkprConfig {
-
-      /**
-       * {@inheritdoc}
-       */
-      public function publicReadContents(string $filename): string|false {
-        return $this->readContents($filename);
-      }
-
-    };
+    $config = new TestSkprConfig();
     try {
       $this->assertFalse($config->publicReadContents($link));
     }
@@ -219,33 +210,13 @@ class SkprConfigTest extends TestCase {
    * @param array<string|false> $results
    *   The results of each read, in order.
    *
-   * @return \Skpr\SkprConfig
-   *   The config object. Its public $reads property counts the reads.
+   * @return \Skpr\Tests\Unit\TestSkprConfig
+   *   The config object.
    */
-  protected function createFlakyConfig(array $results): SkprConfig {
-    return new class($results) extends SkprConfig {
-
-      /**
-       * The number of reads so far.
-       */
-      public int $reads = 0;
-
-      /**
-       * Constructs the config object.
-       *
-       * @param array<string|false> $results
-       *   The results of each read, in order.
-       */
-      public function __construct(protected array $results) {}
-
-      /**
-       * {@inheritdoc}
-       */
-      protected function readContents(string $filename) {
-        return $this->results[$this->reads++];
-      }
-
-    };
+  protected function createFlakyConfig(array $results): TestSkprConfig {
+    $config = new TestSkprConfig();
+    $config->results = $results;
+    return $config;
   }
 
 }

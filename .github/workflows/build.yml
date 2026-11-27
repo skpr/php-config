@@ -32,6 +32,8 @@ jobs:
         run: composer upgrade --prefer-dist --no-progress --no-interaction ${{ matrix.prefer_lowest }}
       - name: 🧹 PHP CodeSniffer
         run: ./bin/phpcs --report=checkstyle -q | ./bin/cs2pr
+      - name: 🔍 PHPStan
+        run: ./bin/phpstan analyse --no-progress --error-format=github
       - name: ⚡ Run Unit Tests
         run: ./bin/phpunit --log-junit $(pwd)/junit.xml
       - name: 📝 Publish Test Results

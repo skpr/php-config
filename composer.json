@@ -10,6 +10,8 @@
   "require-dev": {
     "dealerdirect/phpcodesniffer-composer-installer": "^1.0.0",
     "drupal/coder": "^8.3.24",
+    "phpstan/phpstan": "^2.1.30",
+    "phpstan/phpstan-phpunit": "^2.0",
     "phpunit/phpunit": "^11.5.50 || ^12.5 || ^13.4",
     "staabm/annotate-pull-request-from-checkstyle": "^1.8.5"
   },
