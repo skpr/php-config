@@ -7,6 +7,10 @@ environment variables in PHP applications.
 
 The default skpr config directory is /etc/skpr
 
+## Requirements
+
+PHP 8.2 or later. CI tests against PHP 8.2, 8.3, 8.4 and 8.5.
+
 ## Usage
 
 ### Loading config
@@ -44,10 +48,10 @@ $config->putEnvs(['my.key1', 'my.key2']);
 
 Run tests using the following:
 
-`bin/phpunit`
+`composer test`
 
 ## Code Standards
 
-Run code style checks with the following:
+Run code style checks and static analysis with the following:
 
-`bin/phpcs`
+`composer lint`

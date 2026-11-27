@@ -34,5 +34,16 @@
     "psr-4": {
       "Skpr\\Tests\\": "tests/"
     }
+  },
+  "scripts": {
+    "lint": [
+      "phpcs",
+      "phpstan analyse --no-progress"
+    ],
+    "test": "phpunit"
+  },
+  "scripts-descriptions": {
+    "lint": "Runs PHP CodeSniffer and PHPStan.",
+    "test": "Runs the unit tests."
   }
 }
