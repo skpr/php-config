@@ -1,0 +1,9 @@
+{
+  "types.string": "wiz",
+  "types.int": 42,
+  "types.true": true,
+  "types.false": false,
+  "types.null": null,
+  "types.list": ["a", "b"],
+  "types.map": {"a": 1}
+}

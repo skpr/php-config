@@ -4,6 +4,8 @@ namespace Skpr;
 
 /**
  * Utility for loading skipper config files.
+ *
+ * @phpstan-consistent-constructor
  */
 class SkprConfig {
 
@@ -40,30 +42,31 @@ class SkprConfig {
   /**
    * A map of config.
    *
-   * @var string[]
+   * @var array<mixed>
    */
-  protected $config = [];
+  protected array $config = [];
 
   /**
    * The list of IP ranges.
    *
    * @var string[]
    */
-  protected $ipRanges = [];
+  protected array $ipRanges = [];
 
   /**
    * The list of hostnames.
    *
    * @var string[]
    */
-  protected $hostNames = [];
+  protected array $hostNames = [];
 
   /**
    * Factory method.
    *
-   * @return $this
+   * @return static
+   *   A new config object.
    */
-  public static function create() {
+  public static function create(): static {
     return new static();
   }
 
@@ -75,14 +78,14 @@ class SkprConfig {
    *
    * @return $this
    */
-  public function load(string $filename = self::CONFIG_FILENAME): self {
+  public function load(string $filename = self::CONFIG_FILENAME): static {
     // We cache the config in memory.
     if (empty($this->config)) {
       $data = $this->loadFreshData($filename);
       if ($data === FALSE) {
         return $this;
       }
-      $this->config = json_decode($data, TRUE);
+      $this->config = $this->decode($data);
     }
     return $this;
   }
@@ -94,19 +97,19 @@ class SkprConfig {
    *   The list of config keys to include. An empty array will
    *   include all keys.
    */
-  public function putEnvs(array $keys) {
+  public function putEnvs(array $keys): void {
     foreach ($keys as $key) {
-      $this->putenv($key);
+      $this->putEnv($key);
     }
   }
 
   /**
    * Puts all Skpr config into env vars.
    */
-  public function putAllEnvs() {
-    foreach ($this->config as $key => $value) {
-      $this->putenv($key);
-    };
+  public function putAllEnvs(): void {
+    foreach (array_keys($this->config) as $key) {
+      $this->putEnv((string) $key);
+    }
   }
 
   /**
@@ -115,8 +118,14 @@ class SkprConfig {
    * @param string $key
    *   The config key.
    */
-  public function putEnv($key) {
-    putenv($this->convertToEnvVarName($key) . '=' . $this->get($key));
+  public function putEnv(string $key): void {
+    $value = $this->get($key);
+    // Scalars keep their string casting. A missing key (FALSE) becomes an
+    // empty string. Anything else is JSON encoded.
+    if (!is_scalar($value) && $value !== NULL) {
+      $value = json_encode($value);
+    }
+    putenv($this->convertToEnvVarName($key) . '=' . $value);
   }
 
   /**
@@ -129,7 +138,7 @@ class SkprConfig {
    *   The host names.
    */
   public function hostNames(string $filename = self::HOSTNAMES_FILE): array {
-    return $this->readFile($filename, "hostNames");
+    return $this->readFile($filename, $this->hostNames);
   }
 
   /**
@@ -142,7 +151,7 @@ class SkprConfig {
    *   The IP ranges.
    */
   public function ipRanges(string $filename = self::IP_RANGES_FILENAME): array {
-    return $this->readFile($filename, "ipRanges");
+    return $this->readFile($filename, $this->ipRanges);
   }
 
   /**
@@ -150,21 +159,21 @@ class SkprConfig {
    *
    * @param string $filename
    *   The filename.
-   * @param string $property
-   *   The property.
+   * @param string[] $cache
+   *   The property to cache the data in.
    *
    * @return string[]
-   *   The data.
+   *   The data. Values that are not strings are ignored.
    */
-  protected function readFile(string $filename, string $property): array {
-    if (empty($this->{$property})) {
+  protected function readFile(string $filename, array &$cache): array {
+    if (empty($cache)) {
       $data = $this->loadFreshData($filename);
       if ($data === FALSE) {
         return [];
       }
-      $this->{$property} = json_decode($data, TRUE);
+      $cache = array_filter($this->decode($data), 'is_string');
     }
-    return $this->{$property};
+    return $cache;
   }
 
   /**
@@ -193,18 +202,18 @@ class SkprConfig {
    * @return string|false
    *   The file data, or false if not found.
    */
-  protected function loadFreshData(string $filename) {
+  protected function loadFreshData(string $filename): string|false {
     if (!is_readable($filename) || !is_file($filename)) {
       return FALSE;
     }
-    $data = @file_get_contents(realpath($filename));
+    $data = $this->readContents($filename);
     // If the data is not found, symlinks may be outdated.
     if ($data === FALSE) {
       error_log("Failed loading Skpr config from: " . realpath($filename) . '. Clearing realpath caches.');
       foreach (self::FILE_PATHS as $path) {
         clearstatcache(TRUE, $path);
       }
-      $data = @file_get_contents(realpath($filename));
+      $data = $this->readContents($filename);
       if ($data === FALSE) {
         // Nothing more we can do at this point.
         error_log("Failed to load skpr configuration from: " . realpath($filename));
@@ -216,6 +225,39 @@ class SkprConfig {
   }
 
   /**
+   * Reads the contents of a file, resolving any symlinks.
+   *
+   * @param string $filename
+   *   The file name.
+   *
+   * @return string|false
+   *   The file contents, or false if the file could not be read.
+   */
+  protected function readContents(string $filename): string|false {
+    // The symlink target may have been swapped out since it was checked.
+    $path = realpath($filename);
+    if ($path === FALSE) {
+      return FALSE;
+    }
+    return @file_get_contents($path);
+  }
+
+  /**
+   * Decodes JSON data.
+   *
+   * @param string $data
+   *   The JSON data.
+   *
+   * @return array<mixed>
+   *   The decoded data, or an empty array if the data is not a JSON object
+   *   or array.
+   */
+  protected function decode(string $data): array {
+    $decoded = json_decode($data, TRUE);
+    return is_array($decoded) ? $decoded : [];
+  }
+
+  /**
    * Gets a config value.
    *
    * @param string $key
@@ -223,10 +265,10 @@ class SkprConfig {
    * @param mixed $fallback
    *   Default value if the config value doesn't exist.
    *
-   * @return string|bool
-   *   The config value or false if not found.
+   * @return mixed
+   *   The config value, or the fallback if not found.
    */
-  public function get(string $key, $fallback = FALSE) {
+  public function get(string $key, mixed $fallback = FALSE): mixed {
     return array_key_exists($key, $this->config) ? $this->config[$key] : $fallback;
   }
 
@@ -239,8 +281,8 @@ class SkprConfig {
    * @return string
    *   The env var key.
    */
-  protected function convertToEnvVarName($key): string {
-    return strtoupper(preg_replace("/[^A-Za-z0-9 ]/", '_', $key));
+  protected function convertToEnvVarName(string $key): string {
+    return strtoupper((string) preg_replace("/[^A-Za-z0-9 ]/", '_', $key));
   }
 
   /**
@@ -252,7 +294,7 @@ class SkprConfig {
    * @param string $filename
    *   The config filename.
    *
-   * @return array
+   * @return array<mixed>
    *   Values.
    */
   public function getAll(bool $environment_format = FALSE, string $filename = self::CONFIG_FILENAME): array {
@@ -260,8 +302,8 @@ class SkprConfig {
     if (!$environment_format) {
       return $this->config;
     }
-    return array_combine(array_map(function (string $name) {
-      return $this->convertToEnvVarName($name);
+    return array_combine(array_map(function (int|string $name) {
+      return $this->convertToEnvVarName((string) $name);
     }, array_keys($this->config)), $this->config);
   }
 

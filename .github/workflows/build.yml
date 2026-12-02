@@ -14,14 +14,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
-        version: [ 8.1, 8.2, 8.3 ]
+        version: [ "8.2", "8.3", "8.4", "8.5" ]
         prefer_lowest: [ "--prefer-lowest", "" ]
     container:
-      image: skpr/php-cli:${{ matrix.version }}-v2-latest
-      options:
-        --pull always
-        --user root
+      image: skpr/php-cli:${{ matrix.version }}-v2-stable
+      options: --user root
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -31,11 +30,13 @@ jobs:
         run: composer upgrade --prefer-dist --no-progress --no-interaction ${{ matrix.prefer_lowest }}
       - name: 🧹 PHP CodeSniffer
         run: ./bin/phpcs --report=checkstyle -q | ./bin/cs2pr
+      - name: 🔍 PHPStan
+        run: ./bin/phpstan analyse --no-progress --error-format=github
       - name: ⚡ Run Unit Tests
-        run: ./bin/phpunit --log-junit $(pwd)/phpunit.xml
+        run: ./bin/phpunit --log-junit $(pwd)/junit.xml
       - name: 📝 Publish Test Results
         uses: EnricoMi/publish-unit-test-result-action@v2
         with:
           check_name: Test Results ${{ matrix.version }} ${{ matrix.prefer_lowest }}
-          files: ./phpunit.xml
+          files: ./junit.xml
           comment_mode: off
