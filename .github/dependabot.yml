@@ -5,7 +5,7 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
-      day: wednesday
+      day: tuesday
       time: "07:30"
       timezone: "Australia/Sydney"
     commit-message:
@@ -28,7 +28,7 @@ updates:
     directory: "/"
     schedule:
       interval: weekly
-      day: wednesday
+      day: tuesday
       time: "07:30"
       timezone: "Australia/Sydney"
     commit-message:
